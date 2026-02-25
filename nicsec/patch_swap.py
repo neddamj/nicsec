@@ -8,6 +8,7 @@ from datetime import datetime
 import numpy as np
 from PIL import Image
 import matplotlib.pyplot as plt
+from skimage.metrics import structural_similarity
 
 import torch
 import torch.nn.functional as F
@@ -29,7 +30,7 @@ docvqa_coords = {
     5: [380, 110, 90, 30],
     6: [390, 395, 40, 30],
 }
-img_id = 5
+img_id = 6
 dataset = "docvqa"
 CONFIG = {
     "data_root": f"/home/jmadden2/Documents/Research/nicsec/data/{dataset}/",
@@ -98,15 +99,15 @@ def total_variation(x):
 
 
 # ---------------------------------------------------------------------
-# Quality metrics (adv should look like base)
+# Quality metrics
 # ---------------------------------------------------------------------
-def _gaussian_kernel(channels, kernel_size=11, sigma=1.5, device=None, dtype=None):
-    ax = torch.arange(kernel_size, device=device, dtype=dtype) - (kernel_size - 1) / 2.0
-    kernel_1d = torch.exp(-(ax ** 2) / (2 * sigma ** 2))
-    kernel_1d = kernel_1d / kernel_1d.sum()
-    kernel_2d = torch.outer(kernel_1d, kernel_1d)
-    kernel = kernel_2d.expand(channels, 1, kernel_size, kernel_size)
-    return kernel
+def _resolve_ssim_win_size(height: int, width: int, kernel_size: int) -> int:
+    win_size = min(int(kernel_size), int(height), int(width))
+    if win_size % 2 == 0:
+        win_size -= 1
+    if win_size < 1:
+        raise ValueError("ssim_torch expects images with positive spatial dimensions")
+    return win_size
 
 
 @torch.no_grad()
@@ -118,21 +119,32 @@ def ssim_torch(x, y, kernel_size=11, sigma=1.5, c1=0.01 ** 2, c2=0.03 ** 2):
     """
     if x.ndim != 4 or y.ndim != 4:
         raise ValueError("ssim_torch expects tensors shaped (N,C,H,W)")
-    channels = x.size(1)
-    kernel = _gaussian_kernel(channels, kernel_size, sigma, device=x.device, dtype=x.dtype)
-    padding = kernel_size // 2
-    mu_x = F.conv2d(x, kernel, padding=padding, groups=channels)
-    mu_y = F.conv2d(y, kernel, padding=padding, groups=channels)
-    mu_x2, mu_y2, mu_xy = mu_x * mu_x, mu_y * mu_y, mu_x * mu_y
+    if x.shape != y.shape:
+        raise ValueError("ssim_torch expects x and y to have the same shape")
 
-    sigma_x2 = F.conv2d(x * x, kernel, padding=padding, groups=channels) - mu_x2
-    sigma_y2 = F.conv2d(y * y, kernel, padding=padding, groups=channels) - mu_y2
-    sigma_xy = F.conv2d(x * y, kernel, padding=padding, groups=channels) - mu_xy
+    _ = c1, c2
+    _, _, height, width = x.shape
+    win_size = _resolve_ssim_win_size(height, width, kernel_size)
+    x_np = x.detach().to(device="cpu", dtype=torch.float32).permute(0, 2, 3, 1).numpy()
+    y_np = y.detach().to(device="cpu", dtype=torch.float32).permute(0, 2, 3, 1).numpy()
 
-    ssim_n = (2 * mu_xy + c1) * (2 * sigma_xy + c2)
-    ssim_d = (mu_x2 + mu_y2 + c1) * (sigma_x2 + sigma_y2 + c2)
-    ssim_map = ssim_n / ssim_d
-    return ssim_map.mean()
+    scores = []
+    for x_i, y_i in zip(x_np, y_np):
+        score = structural_similarity(
+            x_i,
+            y_i,
+            data_range=1.0,
+            channel_axis=2,
+            gaussian_weights=True,
+            sigma=sigma,
+            use_sample_covariance=False,
+            win_size=win_size,
+        )
+        scores.append(float(score))
+
+    mean_score = float(np.mean(scores))
+    clamped_score = float(np.clip(mean_score, 0.0, 1.0))
+    return torch.tensor(clamped_score, device=x.device, dtype=x.dtype)
 
 
 @torch.no_grad()
@@ -302,11 +314,41 @@ for it in pbar:
 with torch.no_grad():
     bytes_adv_final = compressor.compress(x_adv)["strings"][0][0]
 
-# Quality metrics (adv vs base)
+# Quality metrics (adv vs target/base, image-level + patch-level)
 with torch.no_grad():
-    ssim_adv = ssim_torch(x_adv, x_base.unsqueeze(0)).item()
-    psnr_adv = psnr_torch(x_adv, x_base.unsqueeze(0)).item()
-print(f"SSIM(base, adv): {ssim_adv:.4f}; PSNR(base, adv): {psnr_adv:.2f}dB")
+    x_base_b = x_base.unsqueeze(0)
+    ssim_boxA_rs = boxA_rs
+    if cfg["data_root"].endswith("docvqa/") and cfg["boxA"] is not None:
+        # DocVQA coords are configured as XYWH; convert to XYXY for patch metrics only.
+        boxA_xywh = torch.as_tensor(cfg["boxA"], dtype=torch.float32)
+        boxA_xyxy = torch.tensor(
+            [boxA_xywh[0], boxA_xywh[1], boxA_xywh[0] + boxA_xywh[2], boxA_xywh[1] + boxA_xywh[3]],
+            dtype=torch.float32,
+        )
+        _, boxA_ssim_resized = apply_det_transform(img_base, boxA_xyxy.unsqueeze(0), image_size)
+        ssim_boxA_rs = boxA_ssim_resized[0]
+    xA1_ssim, yA1_ssim, xA2_ssim, yA2_ssim = clamp_box_xyxy(ssim_boxA_rs, image_size)
+
+    whole_ssim_adv_tgt = float(ssim_torch(x_adv, x_tgt).item())
+    whole_psnr_adv_tgt = float(psnr_torch(x_adv, x_tgt).item())
+    whole_ssim_adv_base = float(ssim_torch(x_adv, x_base_b).item())
+    whole_psnr_adv_base = float(psnr_torch(x_adv, x_base_b).item())
+
+    patch_adv = x_adv[:, :, yA1_ssim:yA2_ssim, xA1_ssim:xA2_ssim]
+    patch_tgt = x_tgt[:, :, yA1_ssim:yA2_ssim, xA1_ssim:xA2_ssim]
+    patch_base = x_base_b[:, :, yA1_ssim:yA2_ssim, xA1_ssim:xA2_ssim]
+
+    patch_ssim_adv_tgt = float(ssim_torch(patch_adv, patch_tgt).item())
+    patch_psnr_adv_tgt = float(psnr_torch(patch_adv, patch_tgt).item())
+
+    patch_ssim_adv_base = float(ssim_torch(patch_adv, patch_base).item())
+    patch_psnr_adv_base = float(psnr_torch(patch_adv, patch_base).item())
+
+print("Quality metrics:")
+print(f"  adv-target whole: SSIM={whole_ssim_adv_tgt:.4f}; PSNR={whole_psnr_adv_tgt:.2f}dB")
+print(f"  adv-target patch A: SSIM={patch_ssim_adv_tgt:.4f}; PSNR={patch_psnr_adv_tgt:.2f}dB")
+print(f"  adv-base whole: SSIM={whole_ssim_adv_base:.4f}; PSNR={whole_psnr_adv_base:.2f}dB")
+print(f"  adv-base patch A: SSIM={patch_ssim_adv_base:.4f}; PSNR={patch_psnr_adv_base:.2f}dB")
 
 if cfg.get("viz_name"):
     output_dir, viz_path = cfg["output_dir"], cfg["viz_name"]
