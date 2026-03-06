@@ -50,7 +50,12 @@ class JpegCompressor:
             image_size: int = 256,
             device: str = 'cpu'
             ) -> None:
-        self.jpeg = DiffJPEG(height=image_size, width=image_size, differentiable=differentiable, quality=80).to(device)
+        self.jpeg = DiffJPEG(
+            height=image_size,
+            width=image_size,
+            differentiable=differentiable,
+            quality=quality_factor,
+        ).to(device)
 
     def __call__(self, x: torch.Tensor) -> torch.Tensor:
         return self.jpeg(x)
