@@ -29,10 +29,18 @@
 # OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF
 # ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
+from pathlib import Path
 from typing import List
 import torch
 from torch.hub import load_state_dict_from_url
 from compressai.zoo.pretrained import load_pretrained
+try:
+    from compressai.models import Elic2022Chandelier
+except ImportError:
+    try:
+        from compressai.models.sensetime import Elic2022Chandelier
+    except ImportError:
+        Elic2022Chandelier = None
 
 from models import (
     MyFactorizedPrior, 
@@ -52,6 +60,7 @@ __all__ = [
     "mbt2018_mean",
     "cheng2020_anchor",
     "cheng2020_attn",
+    "elic2022_chandelier",
 ]
 
 model_architectures = {
@@ -457,3 +466,104 @@ def my_cheng2020_attn(quality, metric="mse", pretrained=False, progress=True, **
     return _load_model(
         "cheng2020-attn", metric, quality, pretrained, progress, **kwargs
     )
+
+
+def _unwrap_checkpoint_state_dict(checkpoint):
+    if not isinstance(checkpoint, dict):
+        raise RuntimeError("ELIC checkpoint must be a state_dict or a dict containing 'state_dict'.")
+
+    state_dict = checkpoint.get("state_dict", checkpoint)
+    if not isinstance(state_dict, dict):
+        raise RuntimeError("ELIC checkpoint 'state_dict' must be a mapping of tensor names to tensors.")
+
+    cleaned = {}
+    for key, value in state_dict.items():
+        if not isinstance(key, str):
+            raise RuntimeError("ELIC checkpoint keys must be strings.")
+        cleaned[key[7:] if key.startswith("module.") else key] = value
+    return cleaned
+
+
+def _remap_elic_chandelier_state_dict(state_dict):
+    if any(key.startswith("latent_codec.") for key in state_dict):
+        return state_dict
+
+    remapped = {}
+    for key, value in state_dict.items():
+        if key.startswith("entropy_bottleneck._matrix"):
+            new_key = key.replace(
+                "entropy_bottleneck._matrix",
+                "latent_codec.hyper.entropy_bottleneck.matrices.",
+                1,
+            )
+        elif key.startswith("entropy_bottleneck._bias"):
+            new_key = key.replace(
+                "entropy_bottleneck._bias",
+                "latent_codec.hyper.entropy_bottleneck.biases.",
+                1,
+            )
+        elif key.startswith("entropy_bottleneck._factor"):
+            new_key = key.replace(
+                "entropy_bottleneck._factor",
+                "latent_codec.hyper.entropy_bottleneck.factors.",
+                1,
+            )
+        elif key.startswith("entropy_bottleneck.") or key.startswith("h_a.") or key.startswith("h_s."):
+            new_key = f"latent_codec.hyper.{key}"
+        elif key.startswith("cc_transforms."):
+            parts = key.split(".")
+            new_key = f"latent_codec.y.channel_context.y{int(parts[1]) + 1}." + ".".join(parts[2:])
+        elif key.startswith("context_prediction."):
+            parts = key.split(".")
+            new_key = f"latent_codec.y.latent_codec.y{parts[1]}.context_prediction." + ".".join(parts[2:])
+        elif key.startswith("ParamAggregation."):
+            parts = key.split(".")
+            new_key = f"latent_codec.y.latent_codec.y{parts[1]}.entropy_parameters." + ".".join(parts[2:])
+        elif key.startswith("gaussian_conditional."):
+            suffix = key[len("gaussian_conditional."):]
+            for group_idx in range(5):
+                remapped[
+                    f"latent_codec.y.latent_codec.y{group_idx}.y.gaussian_conditional.{suffix}"
+                ] = value
+            continue
+        else:
+            new_key = key
+        remapped[new_key] = value
+    return remapped
+
+
+def my_elic2022_chandelier(checkpoint_path: str, **kwargs) -> torch.nn.Module:
+    if Elic2022Chandelier is None:
+        raise RuntimeError(
+            "CompressAI does not expose Elic2022Chandelier. Install compressai==1.2.8 or newer."
+        )
+
+    path = Path(checkpoint_path).expanduser()
+    if not path.exists():
+        raise FileNotFoundError(f"ELIC checkpoint not found: {path}")
+
+    checkpoint = torch.load(path, map_location="cpu")
+    state_dict = _unwrap_checkpoint_state_dict(checkpoint)
+    state_dict = _remap_elic_chandelier_state_dict(state_dict)
+
+    if "g_a.0.weight" not in state_dict:
+        raise RuntimeError("ELIC checkpoint is missing 'g_a.0.weight' and cannot be loaded.")
+
+    N = state_dict["g_a.0.weight"].size(0)
+    M = state_dict["g_a.13.weight"].size(0) if "g_a.13.weight" in state_dict else 320
+    model = Elic2022Chandelier(N=N, M=M, **kwargs)
+
+    try:
+        incompatible = model.load_state_dict(state_dict, strict=False)
+    except RuntimeError as exc:
+        raise RuntimeError(f"Failed to load ELIC checkpoint '{path}': {exc}") from exc
+
+    if incompatible.missing_keys or incompatible.unexpected_keys:
+        raise RuntimeError(
+            "ELIC checkpoint is incompatible. "
+            f"missing_keys={incompatible.missing_keys} "
+            f"unexpected_keys={incompatible.unexpected_keys}"
+        )
+
+    model.update(force=False)
+    return model

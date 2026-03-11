@@ -30,26 +30,30 @@ from dataset import KodakDataset, SVHNFullBBox, WiderFaceDataset, svhn_collate
 # ---------------------------------------------------------------------------#
 DEFAULT_CONFIG = {
     "lr": 1e-3,
-    "batch_size": 8,
+    "batch_size": 4,
     "num_batches": 1,
     "num_steps": 5000,
-    "model_id": "my_cheng2020_anchor",  # "my_bmshj2018_factorized_relu", "my_bmshj2018_factorized", "my_mbt2018_mean", "my_cheng2020_anchor"
-    "quality_factor": 1,
-    "compressor_type": "neural",  # "neural" | "jpeg"
-    "image_size": 256,
+    "model_id": "my_bmshj2018_factorized_relu",  # "my_bmshj2018_factorized_relu", "my_bmshj2018_factorized", "my_mbt2018_mean", "my_cheng2020_anchor", "my_elic2022_chandelier"
+    "checkpoint_path": None,
+    "quality_factor": 20,
+    "compressor_type": "jpeg",  # "neural" | "jpeg"
+    "image_size": 128,
     "dataset": "imagenette",  # "imagenette", "svhn", "wider-face", "celeba", "kodak"
     "num_patches": 1,
-    "patch_size": 10,
+    "patch_size": 4,
     "scramble_factor": 0.05,
     "visualize": True,
     "save_visualization": True,
     "output_dir": "../outputs/patch_scramble",
-    "device": "cpu",  # "cuda" | "mps" | "cpu" | None (auto)
+    "device": "cuda",  # "cuda" | "mps" | "cpu" | None (auto)
     "seed": None,
 }
 
 # Backward-compatible in-file config users can still edit.
 CONFIG = dict(DEFAULT_CONFIG)
+
+LPIPS_BACKBONE = "alex"
+LPIPS_PATCH_SIZE = 64
 
 # ---------------------------------------------------------------------------#
 # Utilities
@@ -76,13 +80,31 @@ def set_random_seed(seed: int):
 
 def build_compressor(cfg, device: str):
     if cfg["compressor_type"] == "neural":
-        return NeuralCompressor(cfg["model_id"], cfg["quality_factor"], device=device)
+        return NeuralCompressor(
+            cfg["model_id"],
+            cfg["quality_factor"],
+            device=device,
+            checkpoint_path=cfg.get("checkpoint_path"),
+        )
     return JpegCompressor(
         differentiable=True,
         quality_factor=cfg["quality_factor"],
         image_size=cfg["image_size"],
         device=device,
     )
+
+def build_lpips_metric(device: str):
+    try:
+        import lpips
+    except ImportError as exc:
+        raise ImportError(
+            "LPIPS tracking requires the 'lpips' package. Install it before running patch_scramble.py."
+        ) from exc
+
+    metric = lpips.LPIPS(net=LPIPS_BACKBONE)
+    metric = metric.to(device)
+    metric.eval()
+    return metric
 
 def build_transforms(cfg):
     image_tf = transforms.Compose([
@@ -148,7 +170,7 @@ def build_dataloader(cfg, image_tf, det_tf):
 # ---------------------------------------------------------------------------#
 def prepare_targets(compressor, x_tgt: torch.Tensor):
     with torch.no_grad():
-        bytes_tgt_list = compressor.compress(x_tgt)["strings"][0]
+        bytes_tgt_list = compressor.compress_bytes(x_tgt)
         temp = compressor.compress_till_rounding(x_tgt)
         emb_tgt = temp["y_hat"]
         emb_tgt_round = [torch.round(item) for item in emb_tgt]
@@ -241,21 +263,46 @@ def psnr_torch(x, y, max_val=1.0):
     return 10 * torch.log10(max_val ** 2 / mse)
 
 @torch.no_grad()
-def compute_patch_image_quality_metrics(x_adv: torch.Tensor, x_tgt: torch.Tensor, bbox: torch.Tensor) -> dict:
+def lpips_score(lpips_metric, x_a: torch.Tensor, x_b: torch.Tensor) -> float:
+    x_a = x_a.to(dtype=torch.float32).mul(2.0).sub(1.0)
+    x_b = x_b.to(dtype=torch.float32).mul(2.0).sub(1.0)
+    return float(lpips_metric(x_a, x_b).mean().item())
+
+@torch.no_grad()
+def compute_patch_image_quality_metrics(
+    x_adv: torch.Tensor,
+    x_tgt: torch.Tensor,
+    bbox: torch.Tensor,
+    lpips_metric,
+) -> dict:
     patch_adv = slice_patch_xywh(x_adv, bbox)
     patch_tgt = slice_patch_xywh(x_tgt, bbox)
     patch_adv_b = patch_adv.unsqueeze(0)
     patch_tgt_b = patch_tgt.unsqueeze(0)
     x_adv_b = x_adv.unsqueeze(0)
     x_tgt_b = x_tgt.unsqueeze(0)
+    patch_adv_lpips = F.interpolate(
+        patch_adv_b,
+        size=(LPIPS_PATCH_SIZE, LPIPS_PATCH_SIZE),
+        mode="bilinear",
+        align_corners=False,
+    )
+    patch_tgt_lpips = F.interpolate(
+        patch_tgt_b,
+        size=(LPIPS_PATCH_SIZE, LPIPS_PATCH_SIZE),
+        mode="bilinear",
+        align_corners=False,
+    )
 
     return {
         "patch_mse": float(F.mse_loss(patch_adv, patch_tgt).item()),
         "patch_ssim": float(ssim_torch(patch_adv_b, patch_tgt_b).item()),
         "patch_psnr": float(psnr_torch(patch_adv_b, patch_tgt_b).item()),
+        "patch_lpips": float(lpips_score(lpips_metric, patch_adv_lpips, patch_tgt_lpips)),
         "whole_image_mse": float(F.mse_loss(x_adv, x_tgt).item()),
         "whole_image_ssim": float(ssim_torch(x_adv_b, x_tgt_b).item()),
         "whole_image_psnr": float(psnr_torch(x_adv_b, x_tgt_b).item()),
+        "whole_image_lpips": float(lpips_score(lpips_metric, x_adv_b, x_tgt_b)),
     }
 
 def loss_and_metrics(emb_adv, target_info, x_adv, patches, scramble_factor):
@@ -288,7 +335,7 @@ def max_channel_abs_diff(tensors_a: List[torch.Tensor], tensors_b: List[torch.Te
 
 
 def compute_hamming_zero(compressor, x_adv, bytes_tgt_list, num_patches: int, base_batch: int, device: str):
-    bytes_adv_list = compressor.compress(x_adv)["strings"][0]
+    bytes_adv_list = compressor.compress_bytes(x_adv)
     hamm = []
     for i in range(base_batch):
         for adv_bytes in bytes_adv_list[i * num_patches:(i + 1) * num_patches]:
@@ -303,7 +350,7 @@ def compute_hamming_zero(compressor, x_adv, bytes_tgt_list, num_patches: int, ba
 # ---------------------------------------------------------------------------#
 # Main attack loop
 # ---------------------------------------------------------------------------#
-def run_attack(cfg, dataloader: DataLoader, compressor, device: str):
+def run_attack(cfg, dataloader: DataLoader, compressor, lpips_metric, device: str):
     best_result = None
     target_info = None
     num_patches = int(cfg.get("num_patches", 1))
@@ -361,16 +408,18 @@ def run_attack(cfg, dataloader: DataLoader, compressor, device: str):
             mse_in_patch = torch.mean((patch_tgt - patch_adv) ** 2).item()
             best_x_adv = x_adv[idx].detach().clone()
             best_x_tgt = target_info["x_tgt"][idx].detach().clone()
-            quality_metrics = compute_patch_image_quality_metrics(best_x_adv, best_x_tgt, bbox)
+            quality_metrics = compute_patch_image_quality_metrics(best_x_adv, best_x_tgt, bbox, lpips_metric)
             best_data = dict(
                 idx=idx,
                 loss_con=float(loss_con[idx].item()),
                 mse_in_patch=float(quality_metrics["patch_mse"]),
                 patch_ssim=float(quality_metrics["patch_ssim"]),
                 patch_psnr=float(quality_metrics["patch_psnr"]),
+                patch_lpips=float(quality_metrics["patch_lpips"]),
                 whole_image_mse=float(quality_metrics["whole_image_mse"]),
                 whole_image_ssim=float(quality_metrics["whole_image_ssim"]),
                 whole_image_psnr=float(quality_metrics["whole_image_psnr"]),
+                whole_image_lpips=float(quality_metrics["whole_image_lpips"]),
                 mse_in_theory=float(mse_in_theory),
                 x_adv=best_x_adv,
                 x_tgt=best_x_tgt,
@@ -483,9 +532,11 @@ def run_patch_scramble(cfg: dict) -> dict:
         "patch_mse": None,
         "patch_ssim": None,
         "patch_psnr": None,
+        "patch_lpips": None,
         "whole_image_mse": None,
         "whole_image_ssim": None,
         "whole_image_psnr": None,
+        "whole_image_lpips": None,
         "mse_theory": None,
         "best_png_path": None,
     }
@@ -501,6 +552,7 @@ def run_patch_scramble(cfg: dict) -> dict:
             set_cpu_threads()
         print("device:", device)
 
+        lpips_metric = build_lpips_metric(device)
         compressor = build_compressor(run_cfg, device)
         print("compressor:", type(compressor).__name__)
 
@@ -508,7 +560,7 @@ def run_patch_scramble(cfg: dict) -> dict:
         dataloader = build_dataloader(run_cfg, image_tf, det_tf)
         print("dataset:", run_cfg["dataset"])
 
-        best_result, num_patches = run_attack(run_cfg, dataloader, compressor, device)
+        best_result, num_patches = run_attack(run_cfg, dataloader, compressor, lpips_metric, device)
 
         save_path = None
         if run_cfg.get("save_visualization", True) and run_cfg.get("output_dir"):
@@ -539,17 +591,21 @@ def run_patch_scramble(cfg: dict) -> dict:
                 "patch_mse": "mse_in_patch",
                 "patch_ssim": "patch_ssim",
                 "patch_psnr": "patch_psnr",
+                "patch_lpips": "patch_lpips",
                 "whole_image_mse": "whole_image_mse",
                 "whole_image_ssim": "whole_image_ssim",
                 "whole_image_psnr": "whole_image_psnr",
+                "whole_image_lpips": "whole_image_lpips",
                 "mse_theory": "mse_in_theory",
             }
             for out_key, best_key in metric_map.items():
                 result[out_key] = float(best_result[best_key])
             print(
                 "best quality metrics: "
-                f"patch(MSE={result['patch_mse']:.4f}, SSIM={result['patch_ssim']:.4f}, PSNR={result['patch_psnr']:.2f}dB), "
-                f"whole(MSE={result['whole_image_mse']:.4f}, SSIM={result['whole_image_ssim']:.4f}, PSNR={result['whole_image_psnr']:.2f}dB)"
+                f"patch(MSE={result['patch_mse']:.4f}, SSIM={result['patch_ssim']:.4f}, "
+                f"PSNR={result['patch_psnr']:.2f}dB, LPIPS={result['patch_lpips']:.4f}), "
+                f"whole(MSE={result['whole_image_mse']:.4f}, SSIM={result['whole_image_ssim']:.4f}, "
+                f"PSNR={result['whole_image_psnr']:.2f}dB, LPIPS={result['whole_image_lpips']:.4f})"
             )
 
     except Exception as exc:  # noqa: BLE001

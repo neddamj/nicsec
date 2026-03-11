@@ -23,6 +23,7 @@ SUMMARY_COLUMNS = [
     "dataset",
     "compressor_type",
     "model_id",
+    "checkpoint_path",
     "quality_factor",
     "num_steps",
     "lr",
@@ -32,9 +33,11 @@ SUMMARY_COLUMNS = [
     "patch_mse",
     "patch_ssim",
     "patch_psnr",
+    "patch_lpips",
     "whole_image_mse",
     "whole_image_ssim",
     "whole_image_psnr",
+    "whole_image_lpips",
     "mse_theory",
     "best_png_path",
     "error",
@@ -159,7 +162,7 @@ def build_summary_row(session_id: str, experiment_name: str, run_cfg: dict[str, 
     row["session_id"] = session_id
     row["experiment_name"] = experiment_name
 
-    cfg_fields = ("dataset", "compressor_type", "model_id", "quality_factor", "num_steps", "lr")
+    cfg_fields = ("dataset", "compressor_type", "model_id", "checkpoint_path", "quality_factor", "num_steps", "lr")
     result_fields = (
         "status",
         "collision_found",
@@ -170,9 +173,11 @@ def build_summary_row(session_id: str, experiment_name: str, run_cfg: dict[str, 
         "patch_mse",
         "patch_ssim",
         "patch_psnr",
+        "patch_lpips",
         "whole_image_mse",
         "whole_image_ssim",
         "whole_image_psnr",
+        "whole_image_lpips",
         "mse_theory",
         "best_png_path",
         "error",
