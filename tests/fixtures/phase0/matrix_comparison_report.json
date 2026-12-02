@@ -1,0 +1,60 @@
+{
+  "schema_version": 2,
+  "status": "baseline_pending",
+  "passed": false,
+  "reference_commit": "5a529660f8495d025dab11fd9bc25d754967012d",
+  "reference_manifest": "reference_manifest.json",
+  "expected_runs": {
+    "patch_scramble": 6,
+    "patch_swap": 6,
+    "total": 12
+  },
+  "baseline_runs": 0,
+  "candidate_runs": 12,
+  "candidate_status": "success",
+  "candidate_output": "nicsec-matrix-gpu-scramble-20260826 and nicsec-matrix-gpu-swap-20260826",
+  "candidate_trace_persistence": "not present in these captures; the runner now persists sparse observation traces, so rerun is required for a protected trace-complete matrix",
+  "candidate_terminal_contract": "stale for patch-scramble: these captures predate the fix that makes final_hamming and final_bitstream_sha256 describe the same terminal candidate; retain the values only as historical candidate metadata and rerun before comparison",
+  "candidate_terminal_results": {
+    "patch_scramble": {
+      "imagenette_jpeg_qf1": {"final_hamming": 8440, "stop_step": 4999, "final_bitstream_sha256": "c90e3caeb8fdb21c03a4c45a8d689b619cc58e48d0f4ec3c6e3e1a74728c68b0"},
+      "imagenette_jpeg_qf2": {"final_hamming": 7208, "stop_step": 4999, "final_bitstream_sha256": "06b62b9275e312ff61c7a28f98f371d9a46d803626348e4747bb11d6e6a668ea"},
+      "imagenette_jpeg_qf3": {"final_hamming": 14768, "stop_step": 4999, "final_bitstream_sha256": "facded744bcaebed00b9fd91096f275c34a89f330836d213a6ad43c747330b15"},
+      "imagenette_jpeg_qf4": {"final_hamming": 18808, "stop_step": 4999, "final_bitstream_sha256": "8c6b685c4a437b8c11cfe5a20764abd9a0744a29e46c460c9a4260e412b29b28"},
+      "imagenette_jpeg_qf5": {"final_hamming": 21864, "stop_step": 4999, "final_bitstream_sha256": "96b2b69a3aa76072956dde0bf66231412ccdafa2ea189792536508a4ee06c0b0"},
+      "imagenette_jpeg_qf6": {"final_hamming": 26952, "stop_step": 4999, "final_bitstream_sha256": "ce4ccc0d5842ce159c92b09483196382b11b0acfa0ec195469d69410196545a2"}
+    },
+    "patch_swap": {
+      "docvqa_neural_q6_img1": {"final_hamming": 241472, "stop_step": 9999, "final_bitstream_sha256": "24582a43b695817970a47333b066449349e21907ff28791b7606cb69c58288ab"},
+      "docvqa_neural_q6_img2": {"final_hamming": 77504, "stop_step": 9999, "final_bitstream_sha256": "65533a80c93d02f14211a07420e8670e242c219febbb9fd4d475597e07d83ccc"},
+      "docvqa_neural_q6_img3": {"final_hamming": 164352, "stop_step": 9999, "final_bitstream_sha256": "2b14df805210bdbd6b109cde0a229b2520a4895249e7e1e6741741514a599153"},
+      "docvqa_neural_q6_img4": {"final_hamming": 516160, "stop_step": 9999, "final_bitstream_sha256": "522db8326741de4ed4f3eef06694636544c15e4d9a5da19c6ffb9ac3004e3be4"},
+      "docvqa_neural_q6_img5": {"final_hamming": 0, "stop_step": 5228, "final_bitstream_sha256": "702bc372d51ce1faa065e3c318b5383ac88e06e2bfc5cc217a17b04b5963179c"},
+      "docvqa_neural_q6_img6": {"final_hamming": 0, "stop_step": 3938, "final_bitstream_sha256": "2ef56153e939133d09cce9f8bc0f1645bfdd81adad56fa678a6f25cc79ff85b4"}
+    }
+  },
+  "comparison_command": "PYTHONPATH=. python -m nicsec compare --reference <reference-matrix> --candidate <candidate-matrix> --report <comparison-report.json>",
+  "preflight_command": "NICSEC_TORCH_THREADS=96 NICSEC_TORCH_INTEROP_THREADS=96 PYTHONPATH=. python -m nicsec preflight --manifest tests/fixtures/phase0/reference_manifest.json --device cuda:0",
+  "preflight": {
+    "passed": true,
+    "report": "matrix_preflight_report.json",
+    "thread_settings": {
+      "torch_threads": 96,
+      "torch_interop_threads": 96
+    }
+  },
+  "comparison": {
+    "passed": false,
+    "reason": "The untouched tagged baseline has no protected twelve-run result directory in this working tree."
+  },
+  "empty_logs": [
+    "nicsec/output/phase3b_matrix/patch_scramble_matrix.log",
+    "nicsec/output/phase3b_matrix/patch_swap_matrix.log"
+  ],
+  "notes": [
+    "All six patch-scramble and six patch-swap candidate runs completed on the preflight-approved RTX A5000 host with result.json files; they remain candidate-only evidence.",
+    "The stored patch-scramble final_bitstream_sha256 values used the old selected-candidate semantics and are not valid terminal preservation evidence.",
+    "Self-comparison of each candidate batch passed for six runs; it is only a tool/serialization check, not preservation evidence.",
+    "Capture twelve baseline results from the untouched tagged source, rerun the candidate matrix with persisted sparse traces, and compare every protected field exactly before changing status to passed."
+  ]
+}

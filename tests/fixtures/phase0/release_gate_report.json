@@ -1,0 +1,45 @@
+{
+  "schema_version": 1,
+  "status": "pending",
+  "passed": false,
+  "recorded_at": "2026-08-26",
+  "checks": {
+    "offline_suite": {"passed": true, "passed_tests": 67, "skipped_tests": 7},
+    "manifest_verification": {"passed": true, "checked_files": 27},
+    "host_preflight": {"passed": true, "report": "matrix_preflight_report.json"},
+    "cpu_smoke_and_read_only_analysis": {"passed": true},
+    "short_gpu_goldens": {
+      "passed": false,
+      "passed_tests": 2,
+      "failed_tests": 1,
+      "failure": "Fresh same-host neural runs preserve encoded result fields and the saved PNG but produce different raw adversarial tensor digests; earlier probes also observed low-order floating metric variation.",
+      "policy": "Do not widen tolerances or replace the fixture; obtain a deterministic reference decision or classify the runtime behavior."
+    },
+    "production_mutation_gate": {
+      "passed": true,
+      "passed_tests": 4,
+      "mutations": ["objective", "latent_rounding", "box_convention", "clamp"]
+    },
+    "candidate_gpu_matrix": {
+      "passed": true,
+      "runs": 12,
+      "report": "matrix_comparison_report.json",
+      "qualification": "candidate-only; the captures predate persisted sparse traces and the corrected terminal-bitstream contract, and have no untouched baseline comparison"
+    },
+    "legacy_vs_callable_subprocess_comparisons": {
+      "passed": false,
+      "runs": {
+        "patch_scramble_kodak_jpeg_1step": {"passed": true, "protected": ["metrics", "adversarial_tensor_sha256", "bitstream_sha256", "hamming", "stop_step"]},
+        "patch_swap_docvqa_jpeg_1step": {"passed": true, "protected": ["metrics", "adversarial_tensor_sha256", "saved_png_sha256", "bitstream_sha256", "hamming", "stop_step"]},
+        "patch_swap_docvqa_neural_q6_1step": {"passed": false, "mismatch": "same-host repeated runs changed low-order floating metrics and the raw adversarial tensor digest; encoded bytes and saved PNG remained equal"}
+      }
+    },
+    "scientific_signoff": {"passed": false, "reason": "owner review and version-control approval remain required"}
+  },
+  "commands": {
+    "offline_suite": "PYTHONPATH=. python -m pytest -q",
+    "short_gpu_goldens": "NICSEC_RUN_GOLDEN=1 NICSEC_TORCH_THREADS=96 NICSEC_TORCH_INTEROP_THREADS=96 PYTHONPATH=. python -m pytest -q tests/test_phase2_golden.py -m golden",
+    "production_mutation_gate": "NICSEC_RUN_GOLDEN=1 NICSEC_TORCH_THREADS=96 NICSEC_TORCH_INTEROP_THREADS=96 PYTHONPATH=. python -m pytest -q tests/test_phase2_golden.py -m golden -k production_semantic_mutations",
+    "matrix_preflight": "NICSEC_TORCH_THREADS=96 NICSEC_TORCH_INTEROP_THREADS=96 PYTHONPATH=. python -m nicsec preflight --manifest tests/fixtures/phase0/reference_manifest.json --device cuda:0"
+  }
+}

@@ -1,0 +1,29 @@
+{
+  "continue_on_error": false,
+  "output_root": "../tests/fixtures/phase0/baseline-capture/patch-swap-neural",
+  "experiments": [
+    {
+      "name": "docvqa_neural_q6_1step",
+      "data_root": "../data/docvqa/",
+      "base_name": "6_edit.png",
+      "tgt_name": "6.png",
+      "save_name": "6_neural_golden.png",
+      "image_size": 64,
+      "compressor": "neural",
+      "model_id": "my_mbt2018_mean",
+      "quality": 6,
+      "lr": 0.001,
+      "num_steps": 1,
+      "patch_coef": 0.5,
+      "bg_coef": 0,
+      "tv_coef": 0,
+      "sim_coef": 0.0,
+      "viz_name": "",
+      "boxA": [390, 395, 40, 30],
+      "boxB": [390, 395, 40, 30],
+      "device": "cuda:0",
+      "seed": 17,
+      "save_visualization": false
+    }
+  ]
+}

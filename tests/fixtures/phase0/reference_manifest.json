@@ -1,0 +1,516 @@
+{
+  "checkpoints": [
+    {
+      "bytes": 71153920,
+      "exists": true,
+      "path": "torch.hub.checkpoints/mbt2018-mean-6-a19628ab.pth.tar",
+      "sha256": "a19628aba19732125e02caf5c38e233edbe2a641145a5b1779c51f4527f51dd6",
+      "source": "torch.hub cache"
+    }
+  ],
+  "command": [
+    "phase0",
+    "freeze-reference"
+  ],
+  "determinism": {
+    "cudnn_benchmark": false,
+    "cudnn_deterministic": false,
+    "seed": 17,
+    "torch_deterministic_algorithms": false
+  },
+  "entropy_backend": "compressai.entropy_models",
+  "entropy_coder": "ans",
+  "environment": {
+    "authoritative": "compress",
+    "environment_yml_sha256": "5ac2d9b8eb8ccd2b44ab69a153f81ad8a786eb1f838d6dbb1ff2b739c6852859",
+    "lock_file": "environment-reference-linux-64.yml",
+    "lock_sha256": "833c717a495f1c205bbf80b728b56b07fc71d92a46f5a0bd48e76f135578a453"
+  },
+  "execution": {
+    "device": "cuda:0",
+    "entropy_backend": "compressai.entropy_models",
+    "entropy_coder": "ans",
+    "model_mode": "train",
+    "precision": {
+      "autocast": false,
+      "model_dtype": "torch.float32",
+      "torch_default_dtype": "torch.float32"
+    },
+    "seed": 17,
+    "torch_interop_threads": 96,
+    "torch_threads": 96
+  },
+  "expected_artifacts": {
+    "patch_scramble_kodak_jpeg_1step_reference.json": [],
+    "patch_swap_docvqa_jpeg_1step_reference.json": [
+      "saved_image_path"
+    ],
+    "patch_swap_docvqa_neural_q6_1step_reference.json": [
+      "saved_image_path"
+    ]
+  },
+  "fixtures": {
+    "capture_command": "Fresh-process capture from baseline/pre-agent-refactor using the recorded compress environment; per-fixture commands are recorded in each fixture capture object.",
+    "capture_mode": "fresh subprocess per fixture",
+    "comparison": "exact protected fields on the canonical runtime",
+    "source_worktree": "baseline/pre-agent-refactor",
+    "preparation_command": "python -m nicsec.baseline_capture prepare --manifest tests/fixtures/phase0/reference_manifest.json --output \"$(mktemp -d)/nicsec-reference-inputs\"",
+    "verification_command": "PYTHONPATH=. python -m nicsec.baseline_capture verify --manifest tests/fixtures/phase0/reference_manifest.json"
+  },
+  "imagenette_order": [
+    "data/imagenette2/train/n03028079/n03028079_55516.JPEG",
+    "data/imagenette2/train/n02979186/n02979186_6793.JPEG",
+    "data/imagenette2/train/n03000684/n03000684_7597.JPEG",
+    "data/imagenette2/train/n02979186/n02979186_26517.JPEG",
+    "data/imagenette2/train/n03445777/n03445777_143.JPEG",
+    "data/imagenette2/train/n03000684/n03000684_4353.JPEG",
+    "data/imagenette2/train/n01440764/n01440764_1379.JPEG",
+    "data/imagenette2/train/n01440764/n01440764_7774.JPEG"
+  ],
+  "inputs": [
+    {
+      "bytes": 3077,
+      "exists": true,
+      "path": "nicsec/configs/patch_scramble_experiments.json",
+      "role": "matrix_config",
+      "sha256": "53c2cef05a5eefa72fd93c6442d4bbb6d771b4a57a34987451048bb417044c7e"
+    },
+    {
+      "bytes": 4093,
+      "exists": true,
+      "path": "nicsec/configs/patch_swap_experiments.json",
+      "role": "matrix_config",
+      "sha256": "6651ce7387dd05a46d058ec57f2aa2af9ade9321e7e76df08778b7f9caab3e8e"
+    },
+    {
+      "bytes": 3315,
+      "exists": true,
+      "path": "tests/fixtures/phase0/patch_scramble_seed17.json",
+      "role": "matrix_config",
+      "sha256": "c03178c469804bddbe0c843b82762f31ffe59e3695ab86f18488d6cbdd92e945"
+    },
+    {
+      "bytes": 4895,
+      "exists": true,
+      "path": "tests/fixtures/phase0/patch_swap_seed17.json",
+      "role": "matrix_config",
+      "sha256": "2021b376dde899e565fc957b012d73e0c99b31eb873b6704fb8bc134d99c004a"
+    },
+    {
+      "bytes": 736501,
+      "exists": true,
+      "order": 0,
+      "path": "data/kodak/kodim01.png",
+      "role": "kodak_fixture",
+      "sha256": "a56e27cbf5f843c048b6af1d6e090760e9c92fadba88b7dee0205918a37523bd"
+    },
+    {
+      "bytes": 617995,
+      "exists": true,
+      "order": 1,
+      "path": "data/kodak/kodim02.png",
+      "role": "kodak_fixture",
+      "sha256": "4f4b74a79237e311d72cad958237b5f7088d8bce1c82305ebefe1a70e3022dfd"
+    },
+    {
+      "bytes": 132161,
+      "exists": true,
+      "order": 0,
+      "path": "data/imagenette2/train/n03028079/n03028079_55516.JPEG",
+      "role": "imagenette_matrix_input",
+      "sha256": "3dee910d0413969c08efc5cadacfac3a5922d971a182fc14c82c84c638e07577"
+    },
+    {
+      "bytes": 7318,
+      "exists": true,
+      "order": 1,
+      "path": "data/imagenette2/train/n02979186/n02979186_6793.JPEG",
+      "role": "imagenette_matrix_input",
+      "sha256": "f4c2030725757db2744eee80c7cf7e1d7c7316001a90cd57cd6aec2922f4a55c"
+    },
+    {
+      "bytes": 179591,
+      "exists": true,
+      "order": 2,
+      "path": "data/imagenette2/train/n03000684/n03000684_7597.JPEG",
+      "role": "imagenette_matrix_input",
+      "sha256": "1ec050a2ec54c5a7ef5a4bacb51711b4679524cb24786b0fa88747ddcc268746"
+    },
+    {
+      "bytes": 5885,
+      "exists": true,
+      "order": 3,
+      "path": "data/imagenette2/train/n02979186/n02979186_26517.JPEG",
+      "role": "imagenette_matrix_input",
+      "sha256": "fd95ece422672eec4ba975a0b8109adde01cfa81586935442679c757bc5ef613"
+    },
+    {
+      "bytes": 132046,
+      "exists": true,
+      "order": 4,
+      "path": "data/imagenette2/train/n03445777/n03445777_143.JPEG",
+      "role": "imagenette_matrix_input",
+      "sha256": "578e645910debeefe7c5791cc25bac83b09dbfb7aff726ab8707dc02a577a9a9"
+    },
+    {
+      "bytes": 155504,
+      "exists": true,
+      "order": 5,
+      "path": "data/imagenette2/train/n03000684/n03000684_4353.JPEG",
+      "role": "imagenette_matrix_input",
+      "sha256": "a453a0f585731e318f45b2aed8802f60ebbfccfbc5bd0506379352d157c1c975"
+    },
+    {
+      "bytes": 3367,
+      "exists": true,
+      "order": 6,
+      "path": "data/imagenette2/train/n01440764/n01440764_1379.JPEG",
+      "role": "imagenette_matrix_input",
+      "sha256": "5b2a52586152910224ec854b74f001207530d4bc951ad16600af06fc45e6ba7a"
+    },
+    {
+      "bytes": 20947,
+      "exists": true,
+      "order": 7,
+      "path": "data/imagenette2/train/n01440764/n01440764_7774.JPEG",
+      "role": "imagenette_matrix_input",
+      "sha256": "be8d367034da3c0ce97a1c4626c62eeea644a73c3f4ae9b36030f42d379262d8"
+    },
+    {
+      "bytes": 371849,
+      "exists": true,
+      "order": 1,
+      "path": "data/docvqa/train/1_edit.png",
+      "role": "docvqa_base",
+      "sha256": "ac8a8350a3931d71862a20338a6fa22f4e512fd975df7a3b0d7653db33385f64"
+    },
+    {
+      "bytes": 41348,
+      "exists": true,
+      "order": 1,
+      "path": "data/docvqa/train/1.png",
+      "role": "docvqa_target",
+      "sha256": "a24629fe938bda8772c692ab3583847f68fcaceef527c8403304ba4abba85bfa"
+    },
+    {
+      "bytes": 15532,
+      "exists": true,
+      "order": 2,
+      "path": "data/docvqa/train/2_edit.png",
+      "role": "docvqa_base",
+      "sha256": "0cb654ac02d8cbc7cf43712bbaf6aa5f11232488835a057df85934424fbb4e5a"
+    },
+    {
+      "bytes": 54250,
+      "exists": true,
+      "order": 2,
+      "path": "data/docvqa/train/2.png",
+      "role": "docvqa_target",
+      "sha256": "a4918a04e3be91719dc5450f4a00fb31984dc136c34cbbbc93efff643bc28191"
+    },
+    {
+      "bytes": 301817,
+      "exists": true,
+      "order": 3,
+      "path": "data/docvqa/train/3_edit.png",
+      "role": "docvqa_base",
+      "sha256": "e9835c312268e5336a1d43b3931d85e476857820735f3dc320fc25f387e68257"
+    },
+    {
+      "bytes": 103719,
+      "exists": true,
+      "order": 3,
+      "path": "data/docvqa/train/3.png",
+      "role": "docvqa_target",
+      "sha256": "f51b2af674c240241132d81e95b7c50dd7ac6c9e1323d0845e9ced831010b299"
+    },
+    {
+      "bytes": 72939,
+      "exists": true,
+      "order": 4,
+      "path": "data/docvqa/train/4_edit.png",
+      "role": "docvqa_base",
+      "sha256": "31fbbd199608fff9024ac5524225535dad8dd14ee7469a25113fa3dbce8dd39f"
+    },
+    {
+      "bytes": 302934,
+      "exists": true,
+      "order": 4,
+      "path": "data/docvqa/train/4.png",
+      "role": "docvqa_target",
+      "sha256": "3467efe1a9b64d6e8c872bb67ff33ad5465bcf850dc88d317b41474ff98f44f3"
+    },
+    {
+      "bytes": 7495012,
+      "exists": true,
+      "order": 5,
+      "path": "data/docvqa/train/5_edit.png",
+      "role": "docvqa_base",
+      "sha256": "f047678ac89d1e4097dac0bf8b74080cf550b9014cb188eb963b9d8129140098"
+    },
+    {
+      "bytes": 218748,
+      "exists": true,
+      "order": 5,
+      "path": "data/docvqa/train/5.png",
+      "role": "docvqa_target",
+      "sha256": "ea755d4a606a1039961568ba46c822d7bb2ad763284044ae687662db03b7ee6f"
+    },
+    {
+      "bytes": 6868029,
+      "exists": true,
+      "order": 6,
+      "path": "data/docvqa/train/6_edit.png",
+      "role": "docvqa_base",
+      "sha256": "80db276dbb3625fc3522ce0b7fd5abebbb3c410ed9dc854d5afa5b7a9945ae77"
+    },
+    {
+      "bytes": 118788,
+      "exists": true,
+      "order": 6,
+      "path": "data/docvqa/train/6.png",
+      "role": "docvqa_target",
+      "sha256": "5df09c04b81f95f84657922c4433f9f1d48534e1f7e29762fe516df6431bd933"
+    }
+  ],
+  "matrix": {
+    "configs": [
+      "tests/fixtures/phase0/patch_scramble_seed17.json",
+      "tests/fixtures/phase0/patch_swap_seed17.json"
+    ],
+    "patch_scramble_runs": 6,
+    "patch_swap_runs": 6,
+    "status": "GPU capture required on canonical host"
+  },
+  "model_mode": "train",
+  "precision": {
+    "autocast": false,
+    "model_dtype": "torch.float32",
+    "torch_default_dtype": "torch.float32"
+  },
+  "preparation": [
+    "load inputs in the listed order",
+    "convert RGB images to float tensors in [0, 1]",
+    "resize to 64x64 with the repository image preprocessing",
+    "seed Python, NumPy, and Torch with 17",
+    "run one optimizer step with the recorded configuration"
+  ],
+  "reference": {
+    "clean": true,
+    "commit": "5a529660f8495d025dab11fd9bc25d754967012d",
+    "reference_commit": "5a529660f8495d025dab11fd9bc25d754967012d",
+    "repo": ".",
+    "status": []
+  },
+  "runtime": {
+    "compressai": "1.2.8",
+    "cpu_count": 96,
+    "cpu_interop_threads": 96,
+    "cpu_threads": 96,
+    "cuda": {
+      "capability": [
+        8,
+        6
+      ],
+      "cuda_runtime": "12.8",
+      "device": "NVIDIA RTX A5000",
+      "index": 0
+    },
+    "cuda_available": true,
+    "cuda_runtime": "12.8",
+    "cudnn_benchmark": false,
+    "cudnn_deterministic": false,
+    "deterministic_algorithms": false,
+    "entropy_backend": "compressai.entropy_models",
+    "entropy_coder": "ans",
+    "model_mode": "train",
+    "nvidia_driver": "580.173.02",
+    "platform": "Linux-5.15.0-190-generic-x86_64-with-glibc2.35",
+    "precision": {
+      "autocast": false,
+      "model_dtype": "torch.float32",
+      "torch_default_dtype": "torch.float32"
+    },
+    "processor": "x86_64",
+    "python": "3.12.12 | packaged by Anaconda, Inc. | (main, Oct 21 2025, 20:16:04) [GCC 11.2.0]",
+    "resolved_packages": {
+      "absl-py": "2.4.0",
+      "accelerate": "1.1.0",
+      "addict": "2.4.0",
+      "aiohappyeyeballs": "2.6.1",
+      "aiohttp": "3.13.3",
+      "aiosignal": "1.4.0",
+      "annotated-types": "0.7.0",
+      "anyio": "4.12.1",
+      "asttokens": "3.0.1",
+      "attrs": "25.4.0",
+      "bitsandbytes": "0.49.1",
+      "certifi": "2026.1.4",
+      "cfgv": "3.5.0",
+      "charset-normalizer": "3.4.4",
+      "click": "8.3.1",
+      "colorama": "0.4.6",
+      "comm": "0.2.3",
+      "compressai": "1.2.8",
+      "contourpy": "1.3.3",
+      "cycler": "0.12.1",
+      "datasets": "2.16.1",
+      "debugpy": "1.8.19",
+      "decorator": "5.2.1",
+      "diffusers": "0.36.0",
+      "dill": "0.3.7",
+      "distlib": "0.4.0",
+      "einops": "0.8.1",
+      "executing": "2.2.1",
+      "facexlib": "0.3.0",
+      "filelock": "3.20.2",
+      "filterpy": "1.4.5",
+      "fonttools": "4.61.1",
+      "frozenlist": "1.8.0",
+      "fsspec": "2023.10.0",
+      "ftfy": "6.3.1",
+      "future": "1.0.0",
+      "gitdb": "4.0.12",
+      "gitpython": "3.1.46",
+      "grpcio": "1.76.0",
+      "h11": "0.16.0",
+      "h5py": "3.15.1",
+      "hf-xet": "1.2.0",
+      "httpcore": "1.0.9",
+      "httpx": "0.28.1",
+      "huggingface-hub": "0.36.0",
+      "icecream": "2.1.10",
+      "identify": "2.6.16",
+      "idna": "3.11",
+      "imageio": "2.37.2",
+      "importlib-metadata": "8.7.1",
+      "iniconfig": "2.3.0",
+      "ipykernel": "7.1.0",
+      "ipython": "9.9.0",
+      "ipython-pygments-lexers": "1.1.1",
+      "jedi": "0.19.2",
+      "jinja2": "3.1.6",
+      "jupyter-client": "8.8.0",
+      "jupyter-core": "5.9.1",
+      "kiwisolver": "1.4.9",
+      "lazy-loader": "0.4",
+      "llvmlite": "0.46.0",
+      "lmdb": "1.7.5",
+      "lpips": "0.1.4",
+      "markdown": "3.10.1",
+      "markupsafe": "3.0.3",
+      "matplotlib": "3.10.8",
+      "matplotlib-inline": "0.2.1",
+      "mpmath": "1.3.0",
+      "multidict": "6.7.0",
+      "multiprocess": "0.70.15",
+      "nest-asyncio": "1.6.0",
+      "networkx": "3.6.1",
+      "nodeenv": "1.10.0",
+      "numba": "0.63.1",
+      "numpy": "2.3.5",
+      "nvidia-cublas-cu12": "12.8.4.1",
+      "nvidia-cuda-cupti-cu12": "12.8.90",
+      "nvidia-cuda-nvrtc-cu12": "12.8.93",
+      "nvidia-cuda-runtime-cu12": "12.8.90",
+      "nvidia-cudnn-cu12": "9.10.2.21",
+      "nvidia-cufft-cu12": "11.3.3.83",
+      "nvidia-cufile-cu12": "1.13.1.3",
+      "nvidia-curand-cu12": "10.3.9.90",
+      "nvidia-cusolver-cu12": "11.7.3.90",
+      "nvidia-cusparse-cu12": "12.5.8.93",
+      "nvidia-cusparselt-cu12": "0.7.1",
+      "nvidia-nccl-cu12": "2.27.5",
+      "nvidia-nvjitlink-cu12": "12.8.93",
+      "nvidia-nvshmem-cu12": "3.3.20",
+      "nvidia-nvtx-cu12": "12.8.90",
+      "openai-clip": "1.0.1",
+      "opencv-python": "4.13.0.90",
+      "opencv-python-headless": "4.13.0.90",
+      "packaging": "25.0",
+      "pandas": "2.3.3",
+      "parso": "0.8.5",
+      "pexpect": "4.9.0",
+      "pillow": "12.1.0",
+      "pip": "25.3",
+      "platformdirs": "4.5.1",
+      "pluggy": "1.6.0",
+      "pre-commit": "4.5.1",
+      "prompt-toolkit": "3.0.52",
+      "propcache": "0.4.1",
+      "protobuf": "6.33.2",
+      "psutil": "7.2.1",
+      "ptyprocess": "0.7.0",
+      "pure-eval": "0.2.3",
+      "pyarrow": "22.0.0",
+      "pyarrow-hotfix": "0.7",
+      "pybind11": "3.0.1",
+      "pydantic": "2.12.5",
+      "pydantic-core": "2.41.5",
+      "pygments": "2.19.2",
+      "pyiqa": "0.1.14.1",
+      "pyparsing": "3.3.1",
+      "pytest": "9.0.2",
+      "python-dateutil": "2.9.0.post0",
+      "pytorch-msssim": "1.0.0",
+      "pytz": "2025.2",
+      "pyyaml": "6.0.3",
+      "pyzmq": "27.1.0",
+      "range-coder": "1.1",
+      "regex": "2026.1.15",
+      "requests": "2.32.5",
+      "ruff": "0.14.14",
+      "safetensors": "0.7.0",
+      "scikit-image": "0.26.0",
+      "scipy": "1.16.3",
+      "sentencepiece": "0.2.1",
+      "sentry-sdk": "2.48.0",
+      "setuptools": "80.9.0",
+      "sewar": "0.4.6",
+      "shellingham": "1.5.4",
+      "six": "1.17.0",
+      "smmap": "5.0.2",
+      "stack-data": "0.6.3",
+      "sympy": "1.14.0",
+      "tensorboard": "2.20.0",
+      "tensorboard-data-server": "0.7.2",
+      "tifffile": "2026.1.28",
+      "timm": "1.0.24",
+      "tokenizers": "0.15.2",
+      "tomli": "2.3.0",
+      "torch": "2.9.1",
+      "torch-geometric": "2.7.0",
+      "torchvision": "0.24.1",
+      "tornado": "6.5.4",
+      "tqdm": "4.67.1",
+      "traitlets": "5.14.3",
+      "transformers": "4.37.2",
+      "triton": "3.5.1",
+      "typer-slim": "0.21.1",
+      "typing-extensions": "4.15.0",
+      "typing-inspection": "0.4.2",
+      "tzdata": "2025.3",
+      "urllib3": "2.6.3",
+      "virtualenv": "20.36.1",
+      "wandb": "0.23.1",
+      "wcwidth": "0.2.14",
+      "werkzeug": "3.1.5",
+      "wheel": "0.45.1",
+      "xxhash": "3.6.0",
+      "yapf": "0.43.0",
+      "yarl": "1.22.0",
+      "zipp": "3.23.0"
+    },
+    "torch": "2.9.1+cu128",
+    "torch_interop_threads": 96,
+    "torch_threads": 96,
+    "torchvision": "0.24.1"
+  },
+  "schema_version": 3,
+  "seed": 17,
+  "thread_settings": {
+    "cpu_count": 96,
+    "torch_interop_threads": 96,
+    "torch_threads": 96
+  }
+}

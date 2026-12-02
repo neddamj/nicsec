@@ -1,0 +1,30 @@
+{
+  "schema_version": 1,
+  "passed": true,
+  "command": "NICSEC_TORCH_THREADS=96 NICSEC_TORCH_INTEROP_THREADS=96 PYTHONPATH=. python -m nicsec preflight --manifest tests/fixtures/phase0/reference_manifest.json --device cuda:0",
+  "runtime": {
+    "python": "3.12.12",
+    "torch": "2.9.1+cu128",
+    "torchvision": "0.24.1",
+    "compressai": "1.2.8",
+    "cuda_available": true,
+    "cuda_runtime": "12.8",
+    "cuda_device": "NVIDIA RTX A5000",
+    "cuda_capability": [8, 6],
+    "nvidia_driver": "580.173.02",
+    "torch_threads": 96,
+    "torch_interop_threads": 96,
+    "deterministic_algorithms": false,
+    "cudnn_benchmark": false,
+    "cudnn_deterministic": false,
+    "model_mode": "train",
+    "entropy_backend": "compressai.entropy_models",
+    "entropy_coder": "ans",
+    "precision": {
+      "torch_default_dtype": "torch.float32",
+      "model_dtype": "torch.float32",
+      "autocast": false
+    }
+  },
+  "mismatches": []
+}

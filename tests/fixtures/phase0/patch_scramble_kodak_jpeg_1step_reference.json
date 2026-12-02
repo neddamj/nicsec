@@ -1,0 +1,104 @@
+{
+  "attack": "patch_scramble",
+  "capture": {
+    "source_commit": "5a529660f8495d025dab11fd9bc25d754967012d",
+    "source_tag": "baseline/pre-agent-refactor",
+    "process_isolation": "fresh subprocess",
+    "capture_command": "git -C \"$NICSEC_REPO\" worktree add --detach \"$NICSEC_BASELINE\" 5a529660f8495d025dab11fd9bc25d754967012d && cd \"$NICSEC_REPO/nicsec\" && NICSEC_TORCH_THREADS=96 NICSEC_TORCH_INTEROP_THREADS=96 PYTHONPATH=\"$NICSEC_BASELINE/nicsec\" python \"$NICSEC_BASELINE/nicsec/run_patch_scramble_experiments.py\" --config \"$NICSEC_REPO/tests/fixtures/phase0/patch_scramble_kodak_jpeg_1step_capture.json\" --only kodak_jpeg_1step",
+    "comparison": "exact on the canonical runtime",
+    "environment_manifest": "reference_manifest.json"
+  },
+  "expected_artifacts": [],
+  "best_adversarial_sha256": "33e3faeb6e5e7b88ea1b3bb121c998480d40584735ef9eca966617149052318d",
+  "config": {
+    "batch_size": 1,
+    "compressor_type": "jpeg",
+    "dataset": "kodak",
+    "device": "cuda:0",
+    "image_size": 64,
+    "lr": 0.001,
+    "model_id": "my_mbt2018_mean",
+    "num_batches": 1,
+    "num_patches": 1,
+    "num_steps": 1,
+    "output_dir": "tests/fixtures/phase0/generated",
+    "patch_size": 4,
+    "quality_factor": 1,
+    "save_visualization": false,
+    "scramble_factor": 0.05,
+    "seed": 17,
+    "visualize": false
+  },
+  "num_patches": 1,
+  "result": {
+    "best_idx": 0,
+    "final_bitstream_sha256": "b56fe01ba875fb3af77e528d4bd9e64ae9cfbb36f60b4133b8516cfdbc4944a7",
+    "final_hamming": 0,
+    "best_png_path": null,
+    "collision_found": true,
+    "error": "",
+    "selected_bitstream_sha256": "b56fe01ba875fb3af77e528d4bd9e64ae9cfbb36f60b4133b8516cfdbc4944a7",
+    "stop_step": 0,
+    "image_idx": 0,
+    "mse_theory": 0.19265958666801453,
+    "patch_idx": 0,
+    "patch_mse": 8.836382221488748e-07,
+    "patch_psnr": 60.53725814819336,
+    "patch_ssim": 0.9999088644981384,
+    "status": "success",
+    "whole_image_mse": 9.437496260034095e-07,
+    "whole_image_psnr": 60.251434326171875,
+    "whole_image_ssim": 0.9999191164970398
+  },
+  "trace": {
+    "input_selected": {
+      "boxes": {
+        "dtype": "float32",
+        "sha256": "2ea9ab9198d1638007400cd2c3bef1cc745b864b76011a0e1bc52180ac6452d4",
+        "shape": [24, 1]
+      },
+      "patches": {
+        "dtype": "int64",
+        "sha256": "dc7fef0087159bc33da5f8fecb28392aea31fefdbecf46e3793df9e3c088be6d",
+        "shape": [24, 4]
+      },
+      "tensor": {
+        "dtype": "float32",
+        "sha256": "ce4c49977dafbd293f8ef882884fcc3e761edc3fba95f2bd098a517affd9be9f",
+        "shape": [24, 3, 64, 64]
+      },
+      "event": "input_selected",
+      "phase": "input_selected"
+    },
+    "pre_update": {
+      "event": "pre_update",
+      "loss": 0.04515810310840607,
+      "loss_con": [0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0],
+      "phase": "pre_update",
+      "step": 0,
+      "timing": "before_optimizer_step"
+    },
+    "post_update": {
+      "event": "post_update",
+      "hamming": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+      "hamming_zero": [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23],
+      "min_diff": 0.47196778655052185,
+      "phase": "post_update",
+      "step": 0,
+      "timing": "after_optimizer_step"
+    },
+    "batch_finished": {
+      "adversarial_tensor_sha256": "128ad269e0b74b3ecdcf8465d8296bada3ed65b8d42dbefb95cb3c03bc4f0482",
+      "event": "batch_finished",
+      "final_hamming": 0,
+      "selected_candidate": 0,
+      "stop_step": 0
+    }
+  },
+  "trace_contract": {
+    "sampling": "every optimizer step",
+    "timing": ["before_optimizer_step", "after_optimizer_step"],
+    "events": ["input_selected", "pre_update", "post_update", "batch_finished"]
+  },
+  "schema_version": 3
+}

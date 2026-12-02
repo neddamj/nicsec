@@ -1,0 +1,96 @@
+{
+  "adversarial_sha256": "5ac4b33231008a9af36e5a081a4dee09f8022b3d70ddef1b74768d0a23165bf1",
+  "attack": "patch_swap",
+  "capture": {
+    "source_commit": "5a529660f8495d025dab11fd9bc25d754967012d",
+    "source_tag": "baseline/pre-agent-refactor",
+    "process_isolation": "fresh subprocess",
+    "capture_command": "git -C \"$NICSEC_REPO\" worktree add --detach \"$NICSEC_BASELINE\" 5a529660f8495d025dab11fd9bc25d754967012d && cd \"$NICSEC_REPO/nicsec\" && NICSEC_TORCH_THREADS=96 NICSEC_TORCH_INTEROP_THREADS=96 PYTHONPATH=\"$NICSEC_BASELINE/nicsec\" python \"$NICSEC_BASELINE/nicsec/run_patch_swap_experiments.py\" --config \"$NICSEC_REPO/tests/fixtures/phase0/patch_swap_docvqa_jpeg_1step_capture.json\" --only docvqa_jpeg_1step",
+    "comparison": "exact on the canonical runtime",
+    "environment_manifest": "reference_manifest.json"
+  },
+  "expected_artifacts": ["saved_image_path"],
+  "config": {
+    "base_name": "6_edit.png",
+    "bg_coef": 0,
+    "boxA": [
+      390,
+      395,
+      40,
+      30
+    ],
+    "boxB": [
+      390,
+      395,
+      40,
+      30
+    ],
+    "compressor": "jpeg",
+    "data_root": "data/docvqa/",
+    "image_size": 64,
+    "lr": 0.001,
+    "model_id": "my_mbt2018_mean",
+    "num_steps": 1,
+    "output_dir": "tests/fixtures/phase0/generated",
+    "patch_coef": 0.5,
+    "quality": 6,
+    "seed": 17,
+    "save_name": "patch-swap-reference.png",
+    "sim_coef": 0.0,
+    "tgt_name": "6.png",
+    "tv_coef": 0,
+    "viz_name": null
+  },
+  "result": {
+    "collision_found": false,
+    "final_bitstream_sha256": "bde405ee3463f2c178597faada0fd70ab26bed451bd8e4092ac9da1f885a8c5b",
+    "final_hamming": 776,
+    "patch_psnr_adv_base": 60.00287628173828,
+    "patch_psnr_adv_tgt": 37.66297912597656,
+    "patch_ssim_adv_base": 0.9999988675117493,
+    "patch_ssim_adv_tgt": 0.9998111128807068,
+    "stop_step": 0,
+    "whole_psnr_adv_base": 60.05567169189453,
+    "whole_psnr_adv_tgt": 44.48701477050781,
+    "whole_ssim_adv_base": 0.9996967911720276,
+    "whole_ssim_adv_tgt": 0.9958443641662598
+  },
+  "trace": {
+    "pre_update": {
+      "event": "pre_update",
+      "loss": 0.006196651607751846,
+      "loss_bg": 0.0,
+      "loss_sim": 0.0,
+      "loss_swap": 0.0,
+      "loss_swap_a": 0.0,
+      "loss_swap_b": 0.0,
+      "loss_tgt": 0.006196651607751846,
+      "loss_tv": 0.06976492702960968,
+      "phase": "pre_update",
+      "step": 0,
+      "timing": "before_optimizer_step"
+    },
+    "post_update": {
+      "event": "post_update",
+      "hamming": 776,
+      "min_diff": 0.5254964828491211,
+      "phase": "post_update",
+      "step": 0,
+      "timing": "after_optimizer_step"
+    },
+    "finished": {
+      "adversarial_tensor_sha256": "5ac4b33231008a9af36e5a081a4dee09f8022b3d70ddef1b74768d0a23165bf1",
+      "event": "finished",
+      "final_hamming": 776,
+      "phase": "finished",
+      "stop_step": 0
+    }
+  },
+  "saved_image_sha256": "9000901e8d0fe8a6529f51774f66ab650ea3e5a19e874ad438fc8bafb9e15563",
+  "trace_contract": {
+    "sampling": "every optimizer step",
+    "timing": ["before_optimizer_step", "after_optimizer_step"],
+    "events": ["pre_update", "post_update", "finished"]
+  },
+  "schema_version": 3
+}

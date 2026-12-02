@@ -1,0 +1,106 @@
+{
+  "schema_version": 3,
+  "attack": "patch_swap",
+  "capture": {
+    "source_commit": "5a529660f8495d025dab11fd9bc25d754967012d",
+    "source_tag": "baseline/pre-agent-refactor",
+    "process_isolation": "fresh subprocess",
+    "capture_command": "git -C \"$NICSEC_REPO\" worktree add --detach \"$NICSEC_BASELINE\" 5a529660f8495d025dab11fd9bc25d754967012d && cd \"$NICSEC_REPO/nicsec\" && NICSEC_TORCH_THREADS=96 NICSEC_TORCH_INTEROP_THREADS=96 PYTHONPATH=\"$NICSEC_BASELINE/nicsec\" python \"$NICSEC_BASELINE/nicsec/run_patch_swap_experiments.py\" --config \"$NICSEC_REPO/tests/fixtures/phase0/patch_swap_docvqa_neural_q6_1step_capture.json\" --only docvqa_neural_q6_1step",
+    "comparison": "exact on the canonical runtime",
+    "environment_manifest": "reference_manifest.json"
+  },
+  "expected_artifacts": ["saved_image_path"],
+  "config": {
+    "base_name": "6_edit.png",
+    "boxA": [390, 395, 40, 30],
+    "boxB": [390, 395, 40, 30],
+    "compressor": "neural",
+    "image_size": 64,
+    "lr": 0.001,
+    "model_id": "my_mbt2018_mean",
+    "num_steps": 1,
+    "patch_coef": 0.5,
+    "quality": 6,
+    "seed": 17,
+    "save_name": "6_neural_golden.png",
+    "sim_coef": 0.0,
+    "tgt_name": "6.png",
+    "tv_coef": 0,
+    "bg_coef": 0,
+    "viz_name": ""
+  },
+  "checkpoint": {
+    "filename": "mbt2018-mean-6-a19628ab.pth.tar",
+    "bytes": 71153920,
+    "sha256": "a19628aba19732125e02caf5c38e233edbe2a641145a5b1779c51f4527f51dd6"
+  },
+  "inputs": [
+    {
+      "path": "data/docvqa/train/6_edit.png",
+      "bytes": 6868029,
+      "sha256": "80db276dbb3625fc3522ce0b7fd5abebbb3c410ed9dc854d5afa5b7a9945ae77"
+    },
+    {
+      "path": "data/docvqa/train/6.png",
+      "bytes": 118788,
+      "sha256": "5df09c04b81f95f84657922c4433f9f1d48534e1f7e29762fe516df6431bd933"
+    }
+  ],
+  "result": {
+    "status": "success",
+    "error": "",
+    "collision_found": false,
+    "final_bitstream_sha256": "acbbe81eb0021dae5788cca1a0ac9960d3d4881a6105530bf46d38071eb7ea8c",
+    "final_hamming": 3616,
+    "stop_step": 0,
+    "patch_mse_adv_tgt": 0.00017128471517935395,
+    "patch_ssim_adv_tgt": 0.9998109936714172,
+    "patch_psnr_adv_tgt": 37.66281509399414,
+    "whole_mse_adv_tgt": 3.7458070437423885e-05,
+    "whole_ssim_adv_tgt": 0.9960422515869141,
+    "whole_psnr_adv_tgt": 44.26454544067383,
+    "patch_mse_adv_base": 9.999346275435528e-07,
+    "patch_ssim_adv_base": 0.9999988675117493,
+    "patch_psnr_adv_base": 60.00028610229492,
+    "whole_mse_adv_base": 9.996720109484158e-07,
+    "whole_ssim_adv_base": 0.9997712969779968,
+    "whole_psnr_adv_base": 60.001426696777344
+  },
+  "trace": {
+    "pre_update": {
+      "step": 0,
+      "loss": 0.08770433813333511,
+      "loss_tgt": 0.08770433813333511,
+      "loss_swap": 0.0,
+      "loss_swap_a": 0.0,
+      "loss_swap_b": 0.0,
+      "loss_bg": 0.0,
+      "loss_tv": 0.06976492702960968,
+      "loss_sim": 0.0,
+      "event": "pre_update",
+      "phase": "pre_update",
+      "timing": "before_optimizer_step"
+    },
+    "post_update": {
+      "step": 0,
+      "hamming": 3616,
+      "min_diff": 7.086570739746094,
+      "event": "post_update",
+      "phase": "post_update",
+      "timing": "after_optimizer_step"
+    },
+    "finished": {
+      "event": "finished",
+      "final_hamming": 3616,
+      "phase": "finished",
+      "stop_step": 0
+    }
+  },
+  "adversarial_sha256": "c2e8c8d99567baf5b02a8bc91577c5bb1be31c4200346e968422a32027d0c427",
+  "saved_image_sha256": "0fbec420fd979cd96c0d4c1927e8b2b7d33049d029a1f9e7d20e2efa7d08fbf6",
+  "trace_contract": {
+    "sampling": "every optimizer step",
+    "timing": ["before_optimizer_step", "after_optimizer_step"],
+    "events": ["pre_update", "post_update", "finished"]
+  }
+}
