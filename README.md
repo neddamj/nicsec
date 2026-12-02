@@ -24,12 +24,23 @@ Follow the [research guide](nicsec/docs/RESEARCH_INPUTS.md) to install the pinne
 2. Use `python -m nicsec run patch-scramble` for **patch masking** or `python -m nicsec run patch-swap` for **patch swapping**. Pass the config with `--config` and a new output directory with `--output`.
 3. Open `summary.csv` for one row per experiment. Use `python -m nicsec analyze OUTPUT_DIR` to see the run status and metrics together.
 
-## How the code fits together
+## Core files
 
-- The CLI reads the JSON config, checks the inputs, and starts the run. [CLI source](nicsec/__main__.py)
-- The compressor module selects JPEG or a neural model. The model loader locates and loads the neural checkpoint. [Compressor](nicsec/compressor.py) · [Model loader](nicsec/load_compression_models.py)
-- The experiment modules calculate metrics for the changed patch and the whole image. [Patch masking](nicsec/patch_scramble.py) · [Patch swapping](nicsec/patch_swap.py)
-- The CLI records the settings and results as JSON and summarizes the runs in CSV. Its `analyze` and `compare` commands use the saved records. [Result comparison](nicsec/baseline_capture.py)
+| File in `nicsec/` | What it does |
+| --- | --- |
+| [patch_scramble.py](nicsec/patch_scramble.py) | Runs patch masking and measures changes to the patch and the whole image. |
+| [patch_swap.py](nicsec/patch_swap.py) | Prepares the source and target patches, runs patch swapping, and measures the result. |
+| [\_\_main\_\_.py](nicsec/__main__.py) | Implements `python -m nicsec`. It validates configs, sends experiments to workers, saves results, and reads them for `analyze`. |
+| [run_patch_scramble_experiments.py](nicsec/run_patch_scramble_experiments.py) and [run_patch_swap_experiments.py](nicsec/run_patch_swap_experiments.py) | Launch each masking or swapping experiment in a separate process and collect its result and log. |
+| [dataset.py](nicsec/dataset.py) | Loads Kodak, WIDER FACE, and SVHN images, with bounding boxes where available. |
+| [compressor.py](nicsec/compressor.py) | Gives the experiments a common interface to JPEG and neural compressors. |
+| [load_compression_models.py](nicsec/load_compression_models.py) | Selects neural model classes and loads their checkpoints. |
+| [models.py](nicsec/models.py) | Adapts the neural architectures for use by the experiments. |
+| [google_models.py](nicsec/google_models.py) | Defines the base neural compression architectures. |
+| [entropy_models.py](nicsec/entropy_models.py) | Implements entropy models used to encode and decode neural bitstreams. |
+| [diffjpeg/diffjpeg.py](nicsec/diffjpeg/diffjpeg.py) | Runs the local differentiable JPEG codec. |
+| [bitrate.py](nicsec/bitrate.py) | Measures bits per pixel and checks whether the encoded streams match. |
+| [baseline_capture.py](nicsec/baseline_capture.py) | Verifies reference inputs and runtime settings and compares saved runs. |
 
 ## Credits
 
