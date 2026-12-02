@@ -36,7 +36,10 @@ import torch.nn as nn
 import torch.nn.functional as F
 
 from compressai.ans import BufferedRansEncoder, RansDecoder
-from entropy_models import EntropyBottleneck, GaussianConditional
+if __package__:
+    from .entropy_models import EntropyBottleneck, GaussianConditional
+else:
+    from entropy_models import EntropyBottleneck, GaussianConditional
 from compressai.layers import GDN, MaskedConv2d
 from compressai.registry import register_model
 
@@ -745,7 +748,8 @@ class JointAutoregressiveHierarchicalPriors(MeanScaleHyperprior):
                 padding,
             )
             # y_strings.append(string)
-            if i == 0: y_out_all = [v+0.0 for v in y_out0]
+            if i == 0:
+                y_out_all = [v+0.0 for v in y_out0]
             else:
                 for j in range(len(y_out0)):
                     y_out_all[j] = torch.cat((y_out_all[j]+0.0, y_out0[j]+0.0), dim=0)
@@ -823,8 +827,7 @@ class JointAutoregressiveHierarchicalPriors(MeanScaleHyperprior):
             symbols_list, indexes_list, cdf, cdf_lengths, offsets
         )
 
-        string = encoder.flush()
-        # return string
+        encoder.flush()
         return y_out0
 
     def decompress(self, strings, shape):

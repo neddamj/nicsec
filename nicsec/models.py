@@ -1,10 +1,19 @@
-from google_models import (
-    FactorizedPrior, 
-    FactorizedPriorReLU, 
-    ScaleHyperprior,
-    MeanScaleHyperprior,
-    JointAutoregressiveHierarchicalPriors,
-)
+if __package__:
+    from .google_models import (
+        FactorizedPrior,
+        FactorizedPriorReLU,
+        ScaleHyperprior,
+        MeanScaleHyperprior,
+        JointAutoregressiveHierarchicalPriors,
+    )
+else:
+    from google_models import (
+        FactorizedPrior,
+        FactorizedPriorReLU,
+        ScaleHyperprior,
+        MeanScaleHyperprior,
+        JointAutoregressiveHierarchicalPriors,
+    )
 from compressai.layers import (
     AttentionBlock,
     ResidualBlock,

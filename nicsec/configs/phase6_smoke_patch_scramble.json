@@ -1,0 +1,25 @@
+{
+  "continue_on_error": false,
+  "experiments": [
+    {
+      "batch_size": 1,
+      "compressor_type": "jpeg",
+      "dataset": "kodak",
+      "device": "cpu",
+      "enabled": true,
+      "image_size": 64,
+      "lr": 0.001,
+      "model_id": "my_mbt2018_mean",
+      "name": "phase6_patch_scramble_smoke",
+      "num_batches": 1,
+      "num_patches": 1,
+      "num_steps": 1,
+      "patch_size": 4,
+      "quality_factor": 1,
+      "save_visualization": true,
+      "scramble_factor": 0.05,
+      "seed": 17,
+      "visualize": false
+    }
+  ]
+}

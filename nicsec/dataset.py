@@ -1,11 +1,13 @@
 import os
+
+import h5py
 import torch
 import torchvision.transforms.functional as F
 
 from PIL import Image
 from torch.utils import data
 from torchvision import transforms
-from torch.utils.data import DataLoader
+from torch.utils.data import DataLoader, Dataset
 
 # pip install datasets==2.16.1  # higher version does not work  # huggingface datasets
 from datasets import load_dataset
@@ -143,10 +145,6 @@ class WiderFaceDataset:
 
 ####################################
 
-import os, h5py, torch
-from PIL import Image
-from torch.utils.data import Dataset
-
 class SVHNFullBBox(Dataset):
     def __init__(self, root, split="train", transform=None, target_transform=None):
         self.root = os.path.join(root, split)  # expects train/test/extra folders from Format 1 tarballs
@@ -172,7 +170,10 @@ class SVHNFullBBox(Dataset):
             left, top = vals("left"), vals("top")
             width, height = vals("width"), vals("height")
             labels = [int(x if x != 10 else 0) for x in vals("label")]  # 10 == digit 0
-            boxes = [[float(l), float(t), float(l + w), float(t + h)] for l, t, w, h in zip(left, top, width, height)]
+            boxes = [
+                [float(x), float(y), float(x + w), float(y + h)]
+                for x, y, w, h in zip(left, top, width, height)
+            ]
             items.append({"name": name, "boxes": torch.tensor(boxes), "labels": torch.tensor(labels)})
         mat.close()
         return items

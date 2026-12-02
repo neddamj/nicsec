@@ -3,8 +3,15 @@ from __future__ import annotations
 
 import argparse
 import csv
+import io
+import importlib
+import inspect
 import json
+import os
 import re
+import subprocess
+import sys
+import traceback
 from contextlib import redirect_stderr, redirect_stdout
 from datetime import datetime
 from pathlib import Path
@@ -23,7 +30,6 @@ SUMMARY_COLUMNS = [
     "data_root",
     "compressor",
     "model_id",
-    "checkpoint_path",
     "quality",
     "num_steps",
     "lr",
@@ -37,19 +43,15 @@ SUMMARY_COLUMNS = [
     "patch_mse_adv_tgt",
     "patch_ssim_adv_tgt",
     "patch_psnr_adv_tgt",
-    "patch_lpips_adv_tgt",
     "whole_mse_adv_tgt",
     "whole_ssim_adv_tgt",
     "whole_psnr_adv_tgt",
-    "whole_lpips_adv_tgt",
     "patch_mse_adv_base",
     "patch_ssim_adv_base",
     "patch_psnr_adv_base",
-    "patch_lpips_adv_base",
     "whole_mse_adv_base",
     "whole_ssim_adv_base",
     "whole_psnr_adv_base",
-    "whole_lpips_adv_base",
     "saved_image_path",
     "viz_path",
     "error",
@@ -60,6 +62,133 @@ CONTROL_KEYS = {
     "enabled",
     "save_visualization",
 }
+
+WORKER_FLAG = "--_run-experiment-worker"
+RESULT_PREFIX = "__NICSEC_EXPERIMENT_RESULT__"
+
+
+def _json_safe(value: Any) -> Any:
+    if value is None or isinstance(value, (bool, int, float, str)):
+        return value
+    if isinstance(value, dict):
+        return {str(key): _json_safe(item) for key, item in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_json_safe(item) for item in value]
+    return str(value)
+
+
+def _worker_main() -> int:
+    """Execute one attack in the child process and emit one machine-readable line."""
+    payload = json.load(sys.stdin)
+    output = io.StringIO()
+    try:
+        import torch
+
+        if os.environ.get("NICSEC_TORCH_THREADS"):
+            torch.set_num_threads(int(os.environ["NICSEC_TORCH_THREADS"]))
+        if os.environ.get("NICSEC_TORCH_INTEROP_THREADS"):
+            torch.set_num_interop_threads(int(os.environ["NICSEC_TORCH_INTEROP_THREADS"]))
+        attack_module_name = payload.pop("__runner_attack_module", None)
+        if attack_module_name:
+            attack_module = importlib.import_module(attack_module_name)
+            run_patch_swap = attack_module.run_patch_swap
+        elif __package__:
+            from .patch_swap import run_patch_swap
+        else:
+            from patch_swap import run_patch_swap
+        trace = {}
+        with redirect_stdout(output), redirect_stderr(output):
+            if "trace" in inspect.signature(run_patch_swap).parameters:
+                result = run_patch_swap(payload, trace=trace)
+                if __package__:
+                    from .baseline_capture import serialize_trace
+                else:
+                    from baseline_capture import serialize_trace
+                result = dict(result)
+                result["observation"] = serialize_trace(trace)
+            else:
+                result = run_patch_swap(payload)
+        if not isinstance(result, dict):
+            raise TypeError("attack callable must return a result dictionary")
+    except BaseException as exc:  # noqa: BLE001 - the parent must record every child failure
+        traceback.print_exc(file=output)
+        result = {
+            "status": "failed",
+            "collision_found": False,
+            "error": f"{type(exc).__name__}: {exc}",
+        }
+    output.write(f"worker_pid={os.getpid()}\n")
+    if output.tell():
+        sys.stderr.write(output.getvalue())
+    print(RESULT_PREFIX + json.dumps(_json_safe(result), sort_keys=True))
+    return 0
+
+
+def run_experiment_subprocess(
+    run_cfg: dict[str, Any], *, attack_module: str | None = None
+) -> tuple[dict[str, Any], str]:
+    """Run one experiment in a fresh interpreter and return its result and log text."""
+    repo_root = Path(__file__).resolve().parents[1]
+    env = os.environ.copy()
+    existing_pythonpath = env.get("PYTHONPATH")
+    env["PYTHONPATH"] = str(repo_root) + (os.pathsep + existing_pythonpath if existing_pythonpath else "")
+    command = [sys.executable, "-m", "nicsec.run_patch_swap_experiments", WORKER_FLAG]
+    payload = dict(run_cfg)
+    if attack_module is not None:
+        payload["__runner_attack_module"] = attack_module
+    try:
+        completed = subprocess.run(
+            command,
+            cwd=Path.cwd(),
+            env=env,
+            input=json.dumps(payload),
+            text=True,
+            capture_output=True,
+            check=False,
+        )
+    except Exception as exc:  # noqa: BLE001 - subprocess setup failures are failed runs
+        return {
+            "status": "failed",
+            "collision_found": False,
+            "error": f"{type(exc).__name__}: {exc}",
+        }, ""
+
+    marker = None
+    child_log_lines = []
+    for line in completed.stdout.splitlines():
+        if line.startswith(RESULT_PREFIX):
+            marker = line[len(RESULT_PREFIX):]
+        else:
+            child_log_lines.append(line)
+    log_text = "\n".join(child_log_lines + completed.stderr.splitlines())
+    if completed.stdout or completed.stderr:
+        log_text += "\n"
+    if marker is None:
+        result = {
+            "status": "failed",
+            "collision_found": False,
+            "error": f"worker exited with status {completed.returncode}",
+        }
+        return result, log_text
+    try:
+        result = json.loads(marker)
+    except json.JSONDecodeError as exc:
+        result = {
+            "status": "failed",
+            "collision_found": False,
+            "error": f"invalid worker result: {exc}",
+        }
+    if not isinstance(result, dict):
+        result = {
+            "status": "failed",
+            "collision_found": False,
+            "error": "worker result was not a JSON object",
+        }
+    if completed.returncode != 0 and result.get("status") == "success":
+        result = dict(result)
+        result["status"] = "failed"
+        result["error"] = f"worker exited with status {completed.returncode}"
+    return result, log_text
 
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Run patch-swap experiments from a flat JSON config.")
@@ -121,6 +250,13 @@ def load_json_config(path: Path) -> dict[str, Any]:
         data = json.load(fh)
     if not isinstance(data, dict):
         raise ValueError("Config root must be a JSON object.")
+    base_dir = path.resolve().parent
+    for experiment in data.get("experiments", []):
+        if isinstance(experiment, dict) and isinstance(experiment.get("data_root"), str):
+            value = Path(experiment["data_root"])
+            if not value.is_absolute():
+                resolved = str((base_dir / value).resolve())
+                experiment["data_root"] = resolved + (os.sep if experiment["data_root"].endswith(os.sep) else "")
     return data
 
 def load_experiments(config_data: dict[str, Any], only_names: set[str]) -> list[dict[str, Any]]:
@@ -179,7 +315,6 @@ def build_summary_row(
         "data_root",
         "compressor",
         "model_id",
-        "checkpoint_path",
         "quality",
         "num_steps",
         "lr",
@@ -196,19 +331,15 @@ def build_summary_row(
         "patch_mse_adv_tgt",
         "patch_ssim_adv_tgt",
         "patch_psnr_adv_tgt",
-        "patch_lpips_adv_tgt",
         "whole_mse_adv_tgt",
         "whole_ssim_adv_tgt",
         "whole_psnr_adv_tgt",
-        "whole_lpips_adv_tgt",
         "patch_mse_adv_base",
         "patch_ssim_adv_base",
         "patch_psnr_adv_base",
-        "patch_lpips_adv_base",
         "whole_mse_adv_base",
         "whole_ssim_adv_base",
         "whole_psnr_adv_base",
-        "whole_lpips_adv_base",
         "saved_image_path",
         "viz_path",
         "error",
@@ -233,6 +364,8 @@ def write_summary_csv(path: Path, rows: list[dict[str, Any]]):
         writer.writerows(rows)
 
 def main() -> int:
+    if len(sys.argv) > 1 and sys.argv[1] == WORKER_FLAG:
+        return _worker_main()
     args = parse_args()
     config_path = Path(args.config)
     config_data = load_json_config(config_path)
@@ -253,8 +386,6 @@ def main() -> int:
             }
             print(json.dumps(preview, indent=2, sort_keys=True))
         return 0
-
-    from patch_swap import run_patch_swap
 
     session_id = datetime.now().strftime("%Y%m%d_%H%M%S")
     output_root = Path(config_data.get("output_root", DEFAULT_OUTPUT_ROOT))
@@ -287,7 +418,9 @@ def main() -> int:
         with log_path.open("w", encoding="utf-8") as log_fh, redirect_stdout(log_fh), redirect_stderr(log_fh):
             print(f"experiment: {name}")
             print(json.dumps(run_cfg, indent=2, sort_keys=True))
-            result = run_patch_swap(run_cfg)
+            result, child_log = run_experiment_subprocess(run_cfg)
+            if child_log:
+                log_fh.write(child_log)
 
         summary_rows.append(build_summary_row(session_id, name, run_cfg, result))
         print(

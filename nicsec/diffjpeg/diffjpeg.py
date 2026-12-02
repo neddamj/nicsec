@@ -26,8 +26,10 @@ class DiffJPEG(nn.Module):
         self.g_s = decompress_jpeg(height, width, rounding=rounding,
                                           factor=factor)
 
-        my_rounding = lambda x: x  # identity function
-        self.my_g_a = compress_jpeg(rounding=my_rounding, factor=factor)
+        def identity(x):
+            return x
+
+        self.my_g_a = compress_jpeg(rounding=identity, factor=factor)
 
     def compress_till_rounding(self, x):
         y_hat, shape = self.my_g_a(x)

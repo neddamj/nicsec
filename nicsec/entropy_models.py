@@ -580,7 +580,6 @@ class EntropyBottleneck(EntropyModel):
     to get from outside
     """
     def subtract_mean(self, x):   # copied from compress(x) function to get mean tensor
-        indexes = self._build_indexes(x.size())
         medians = self._get_medians().detach()
         spatial_dims = len(x.size()) - 2
         medians = self._extend_ndims(medians, spatial_dims)
