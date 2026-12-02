@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "nicsec"
+version = "0.1.0"
+description = "Research artifacts for compressed bitstream collisions in neural image compression"
+requires-python = ">=3.12"
+readme = "README.md"
+
+[tool.setuptools.packages.find]
+include = ["nicsec", "nicsec.*"]
+namespaces = false

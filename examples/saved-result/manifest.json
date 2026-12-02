@@ -1,0 +1,11 @@
+{
+  "schema_version": 1,
+  "description": "Synthetic example for testing the saved-result analyzer.",
+  "attack": "patch-swap",
+  "config": {
+    "compressor": "jpeg",
+    "device": "cpu",
+    "quality": 30,
+    "seed": 1
+  }
+}
