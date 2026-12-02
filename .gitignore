@@ -1,13 +1,47 @@
-data
-.DS_Store
-__pycache__
-generate_masks.ipynb
+# Local datasets, checkpoints, and experiment outputs
+/data/
+/results/
+/runs/
+outputs/
+/nicsec/output/
+ckpt_weights/
 wandb/
+*.pt
+*.pth
+*.pth.tar
+*.ckpt
+*.safetensors
+*.log
+
+# Python environments, build files, and test caches
+/.venv/
+/venv/
+/build/
+/dist/
+/*.egg-info/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+/.coverage
+/.coverage.*
+/htmlcov/
+
+# Local settings, drafts, and notebooks
+/.env
+/.env.local
+.DS_Store
+/patch_attack_on_image_compression.pdf
+.ipynb_checkpoints/
+bbox_viewer.ipynb
+defense.ipynb
+generate_masks.ipynb
 test.ipynb
 transfer.ipynb
 visualize.ipynb
-defense.ipynb
-results/
-outputs
-bbox_viewer.ipynb
-ckpt_weights/
+
+# Local agent plans and study notes
+/nicsec/docs/AGENT_FRIENDLY_REWRITE_PLAN.md
+/nicsec/docs/JPEG_BITRATE_MATCHING_SPEC.md
+/nicsec/docs/JPEG_BITRATE_STUDY.md
+/nicsec/docs/NIC_SCRAMBLING_STUDY.md
